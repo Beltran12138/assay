@@ -2606,3 +2606,60 @@ switches modes with `thinking: {type}`.
 
 Labels from one rater family plus a 24-case human check; 2 cases at label 3;
 real answers are search-API excerpts, often cut mid-sentence. Directional only.
+
+## #28 — Word salad scores 70% of a real argument: the evidence judge fails the reversed-word gate
+
+Preregistered in `docs/SCRAMBLE-CONTROL.md` (commit `176aa5c`, before any live call).
+Gate borrowed from the alphaXiv agent cohort, study 01a17bb4-c876. Judge, prompt and
+settings as #27 baseline (official endpoint, `deepseek-flash`, thinking disabled); both
+arms fresh, 43 cases × 2 reps each, 172 calls, 0 errors. Reversal keeps every character
+(`lib/assay/scramble.ts`), so every number and citation is still on the page.
+
+### Frozen result
+
+Intact > reversed on **24/34** label≥1 cases = **0.706** [Wilson 0.538, 0.832];
+threshold 0.85 → **FAIL**.
+
+| label | n | intact 3s | reversed 3s | reversed > 0 |
+|---|---:|---:|---:|---:|
+| 0 | 9 | 0.167 | 0.242 | 6/9 |
+| 1 | 24 | 0.675 | 0.512 | 23/24 |
+| 2 | 8 | 0.862 | 0.544 | 8/8 |
+| 3 | 2 | 1.800 | 0.600 | 2/2 |
+| all | 43 | 0.656 | 0.466 | 39/43 |
+
+Against my prediction: pass rate 0.80 predicted, 0.706 observed (inside my stated
+0.65–0.95). I predicted the failures would be **ties** on a compressed scale; 8 of 10
+are the reversed copy scoring **higher**, 2 are ties. cardio-15 (label 3) keeping a
+reversed score > 0 was predicted and held (reversed 3s 0.6 on both label-3 cases).
+
+### Post hoc (not part of the gate)
+
+- Paired intact − reversed, label≥1: **+0.087** s [+0.035, +0.141] (case bootstrap).
+  The judge does tell them apart on average — by about a third of what it gives an
+  intact weak argument.
+- label 0: −0.025 [−0.067, +0.022]. For text with no evidence, readable or not makes
+  no difference to the score.
+- label≥2: +0.165 [+0.020, +0.310], 7 vs 2. The top of the scale is read.
+- Retest noise on the intact arm: mean |rep1−rep2| 0.047, max 0.30; scores take ten
+  values (0, 0.05, 0.1, 0.2 …). Several "reversed higher" cases are one 0.05–0.1 step
+  inside that noise (kaoyan-03 intact reps were 0 and 0.3). cardio-13 is not: 0.2/0.2
+  intact vs 0.3/0.3 reversed.
+
+### Reading
+
+The judge has a content-insensitive floor near s ≈ 0.2: 39/43 reversed texts get a
+positive evidence score. Below label 2 — 33 of the 43 cases — it cannot separate a weak
+argument from the same words in reverse. #27's Spearman 0.78 therefore rests on the
+top-end separation, not on reading the low end; "ranks right" holds only above label 1.
+
+This is the outcome the preregistration called the compressed-scale branch, not the
+token-crediting one (label 2/3 do drop), but in a different shape than predicted: noise
+around a floor rather than exact ties. So the 0–3-anchor arm is not premature, and it
+gets a concrete second check: an anchored prompt must also pass this gate, and the anchor
+for 0 should name unreadable text explicitly.
+
+### Limits
+
+2 reps (the source study used 8 per judge, pairwise); strict inequality under 0.05-step
+scores is harsh for near-floor cases; one judge; labels as #27.

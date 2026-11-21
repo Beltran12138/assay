@@ -66,7 +66,7 @@ could be token detection, and the next arm (0-3 anchors in the prompt) is premat
 
 ## Result
 
-(not yet run)
+2026-11-21, second attempt (key from the local dsh setup): **FAIL, 24/34 = 0.706** [Wilson 0.538, 0.832]. 172 calls, 0 errors. Full table, prediction check and post-hoc reading in FINDINGS #28.
 
 Attempt log, 2026-11-21: first attempt returned 401 on all 172 calls — no key was exported,
 so `.env.local` supplied the router key, which the official endpoint rejects. Zero scores in
