@@ -2663,3 +2663,52 @@ for 0 should name unreadable text explicitly.
 
 2 reps (the source study used 8 per judge, pairwise); strict inequality under 0.05-step
 scores is harsh for near-floor cases; one judge; labels as #27.
+
+## #29 — Anchors fix the scale and make the judge a worse reader; one clause fixes that
+
+Preregistered in `docs/ANCHORED-EVIDENCE.md` (commit `5ec8e2f`). Two 0–3 anchored prompts,
+each run on intact and word-reversed text, 43 cases × 2 reps per cell, 344 calls, 0 errors.
+`anchored` = rubric dimension-2 anchors verbatim; `anchored0` = the same plus "unreadable,
+scrambled text with no visible claim also scores 0" in anchor 0.
+
+### Results (case-level, intact arm vs labels; gate from #28)
+
+| prompt | MAE | bias | Spearman | scramble gate | reversed 3s (all) | reversed > 0 |
+|---|---:|---:|---:|---|---:|---:|
+| plain, #27 baseline (Oct) | 0.527 | −0.466 | 0.77 | — | — | — |
+| plain, #28 (today) | 0.484 | −0.414 | 0.69 | FAIL 24/34 | 0.466 | 39/43 |
+| `anchored` | **0.267** | +0.081 | 0.75 | **FAIL 15/34** | 1.070 | 38/43 |
+| `anchored0` | 0.314 | +0.081 | 0.75 | **PASS 31/34** | 0.233 | 11/43 |
+
+MAE differences are under the 0.5 label-noise bar (#27) and are directional only.
+
+### Against my predictions
+
+- `anchored` MAE: predicted ≈0.40, got 0.267 (better). Gate: predicted FAIL ≈0.60, got FAIL
+  0.441 — right direction, worse than predicted.
+- `anchored0` gate: predicted PASS ≈0.90, got 0.912. MAE "about the same as anchored": 0.314 vs
+  0.267, within noise.
+
+### Reading
+
+1. **Defining the scale fixed calibration** — bias −0.47 → +0.08, MAE roughly halved, ranking
+   unchanged (0.75). #27's "rubric undefined" diagnosis holds for the scale.
+2. **It also made the judge a worse reader.** Under the plain prompt reversed text got 70% of
+   the intact score; under the anchors it gets 93% (1.070 vs 1.151 on 0–3), and on label-0
+   cases reversed text scores *higher* (0.667 vs 0.333). With anchors that say "evidence
+   present / checkable", the judge grades the presence of evidence-shaped tokens — numbers,
+   study names — whether or not the text says anything.
+3. **One clause about readability fixes the gate** (31/34). Per the preregistered reading this
+   means the judge spots unreadable text when told to, not that it reads arguments unprompted:
+   the clause has to stay in any prompt that uses this judge.
+4. Adopted as the next evidence prompt: `anchored0` (rule 3).
+
+### What this does not show
+
+Passing the scramble gate is a minimum check. Both reversed and intact texts were either
+readable or not; nothing here tests whether the judge checks that the evidence **supports the
+claim**. The next control should keep the text readable and break that relation — e.g. swap
+the evidence sentences of a case for those of another case on a different topic (the
+substitution ladder's `other` rung, moved to the argument side). Plain-prompt Spearman moved
+0.77 → 0.69 between October and today on the same settings: retest drift of that size is
+inside this eval's noise and is why every comparison here is run fresh.

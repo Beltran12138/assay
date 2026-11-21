@@ -60,4 +60,5 @@ for P in anchored anchored0; do for F in intact reversed; do
 
 ## Result
 
-(not yet run)
+2026-11-21, 344 calls, 0 errors. **`anchored` FAIL 15/34 = 0.441; `anchored0` PASS 31/34 = 0.912
+[Wilson 0.770, 0.970]. Adopted: `anchored0`** (rule 3). Detail in FINDINGS #29.
