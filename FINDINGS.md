@@ -2712,3 +2712,34 @@ the evidence sentences of a case for those of another case on a different topic 
 substitution ladder's `other` rung, moved to the argument side). Plain-prompt Spearman moved
 0.77 → 0.69 between October and today on the same settings: retest drift of that size is
 inside this eval's noise and is why every comparison here is run fresh.
+
+## #30 — Claim swap passes 20/20, but a cross-topic swap is passable by topic matching
+
+Preregistered in `docs/CLAIM-SWAP.md` (commit `d6a9294`). The 10 label≥2 cases, text and
+evidence unchanged, with a stated claim above them: their own, or a label≥2 claim from each
+of the two other topics. Adopted `anchored0` prompt plus a 【主张】 line, no hint that
+evidence for another claim does not count. 3 reps, 90 calls, 0 errors.
+
+| | own | foreign |
+|---|---:|---:|
+| mean 0–3 grade | 2.33 | **0.02** (19 of 20 cells exactly 0) |
+| own > foreign | | **20/20** (gate needs 17) |
+
+Gate **PASS**. My prediction — FAIL at ≈12/20, foreign mean ≈1.5, label-3 cases holding
+grades ≥2 — was wrong on every count. The judge did not grade the body's evidence against
+the body's own implicit claim; with a foreign claim stated it gave 0, below the rubric's
+anchor 1 for weakly related evidence.
+
+### Why this is weaker than it looks
+
+Every foreign claim came from another topic: fat-loss evidence under a claim about graduate
+school. That is #19–#21 again: a perturbation this large is fully explained by "the judge
+notices the topic does not match", and only #22's `contradict` — same topic, one fact
+wrong — separated topic recognition from fact checking. The equivalent here is a
+**same-topic** swap: a claim from the same question with a different or opposite stance
+(e.g. cardio-04's body, "有氧不必要", under "有氧+无氧配合最好"). Until that runs, #30
+licenses "the judge rejects evidence from a different subject", not "the judge checks that
+evidence supports this claim".
+
+Also: own grades (2.33) sit slightly above the labels' mean (2.2) and both label-3 cases
+were graded below 3 on some reps — the claim header did not inflate grades.

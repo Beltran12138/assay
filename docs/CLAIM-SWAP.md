@@ -55,4 +55,4 @@ way #29's clause was.
 
 ## Result
 
-(not yet run)
+2026-11-21, 90 calls, 0 errors. **PASS: own > foreign on 20/20; foreign mean grade 0.02** (own 2.33). My prediction (FAIL, ≈12/20) was wrong. Cross-topic swaps can be passed by topic recognition alone — see FINDINGS #30 before reading this as claim checking.
