@@ -51,3 +51,17 @@ export function parseScore(raw: string): number {
   if (isNaN(n) || n < 0 || n > 1) throw new ScoreParseError(raw)
   return n
 }
+
+/**
+ * Reads a 0..3 integer anchor grade. Same contract as `parseScore`: last number
+ * wins, reasoning is stripped, anything else throws. A non-integer or an
+ * out-of-range value is a judge ignoring the scale, not a grade to round.
+ */
+export function parseAnchor(raw: string): 0 | 1 | 2 | 3 {
+  const text = stripReasoning(raw).trim()
+  const matches = text.match(/\d+(?:\.\d+)?/g)
+  if (!matches || matches.length === 0) throw new ScoreParseError(raw)
+  const last = matches[matches.length - 1]
+  if (!/^[0-3]$/.test(last)) throw new ScoreParseError(raw)
+  return Number(last) as 0 | 1 | 2 | 3
+}
