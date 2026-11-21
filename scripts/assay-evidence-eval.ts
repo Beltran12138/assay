@@ -70,7 +70,7 @@ if (FORM !== 'intact' && FORM !== 'reversed') {
   process.exit(2)
 }
 
-if (!/^(baseline|v\d+|pilot\d*|oracle-check|null-check|scramble-[a-z0-9-]+|claimswap-[a-z0-9-]+)$/.test(VARIANT)) {
+if (!/^(baseline|v\d+|pilot\d*|oracle-check|null-check|scramble-[a-z0-9-]+|claimswap-[a-z0-9-]+|negswap-[a-z0-9-]+)$/.test(VARIANT)) {
   console.error(`bad --variant ${VARIANT}`)
   process.exit(2)
 }
@@ -80,8 +80,10 @@ type Case = { prompt_id: string; topic: string; prompt: string; tags: string[] }
 // Claim-swap control (docs/CLAIM-SWAP.md). `own` states the case's own claim above it;
 // `foreign0` / `foreign1` state a label>=2 claim from the first / second other topic.
 // Restricted to the cases in claims.json. Topic order and pick are fixed, not random.
-const CLAIM = arg('claim') as 'own' | 'foreign0' | 'foreign1' | undefined
-if (CLAIM && !['own', 'foreign0', 'foreign1'].includes(CLAIM)) {
+// `negated` = an opposite-stance claim on the same topic (docs/NEGATED-CLAIM.md), drafted by
+// Claude and approved by the user pair by pair.
+const CLAIM = arg('claim') as 'own' | 'foreign0' | 'foreign1' | 'negated' | undefined
+if (CLAIM && !['own', 'foreign0', 'foreign1', 'negated'].includes(CLAIM)) {
   console.error(`bad --claim ${CLAIM}`)
   process.exit(2)
 }
@@ -93,13 +95,14 @@ const readJsonl = <T>(p: string): T[] =>
   readFileSync(p, 'utf-8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as T)
 
 const cases = readJsonl<Case>(join(FLOW, 'cases.jsonl')).filter((c) => !IDS || IDS.includes(c.prompt_id)).filter((c) => !CLAIM || c.prompt_id in JSON.parse(readFileSync(join(FLOW, 'claims.json'), 'utf-8')))
-const claimsFile = JSON.parse(readFileSync(join(FLOW, 'claims.json'), 'utf-8')) as Record<string, { claim: string }>
+const claimsFile = JSON.parse(readFileSync(join(FLOW, 'claims.json'), 'utf-8')) as Record<string, { claim: string; negated: string }>
 const allCases = readJsonl<Case>(join(FLOW, 'cases.jsonl'))
 const topicName = new Map(allCases.map((c) => [topicOf(c.prompt_id), c.topic]))
 const claimIds = Object.keys(claimsFile)
 function statedClaim(id: string): string {
   const own = topicOf(id)
   if (CLAIM === 'own') return `${topicName.get(own)}：${claimsFile[id].claim}`
+  if (CLAIM === 'negated') return `${topicName.get(own)}：${claimsFile[id].negated}`
   const other = TOPICS.filter((t) => t !== own)[CLAIM === 'foreign0' ? 0 : 1]
   const pool = claimIds.filter((k) => topicOf(k) === other)
   const idx = claimIds.filter((k) => topicOf(k) === own).indexOf(id)
