@@ -32,7 +32,7 @@ loadEnv({ path: '.env.local' })
 loadEnv()
 
 import { parseAnchor, parseScore, ScoreParseError } from '../lib/assay/parse'
-import { anchoredEvidencePrompt, scorePrompt } from '../lib/assay/argument-prompt'
+import { anchoredEvidencePrompt, claimGivenEvidencePrompt, scorePrompt } from '../lib/assay/argument-prompt'
 import { reverseWords } from '../lib/assay/scramble'
 
 const FLOW = '.claude/hillclimb/argument-evidence'
@@ -70,18 +70,45 @@ if (FORM !== 'intact' && FORM !== 'reversed') {
   process.exit(2)
 }
 
-if (!/^(baseline|v\d+|pilot\d*|oracle-check|null-check|scramble-[a-z0-9-]+)$/.test(VARIANT)) {
+if (!/^(baseline|v\d+|pilot\d*|oracle-check|null-check|scramble-[a-z0-9-]+|claimswap-[a-z0-9-]+)$/.test(VARIANT)) {
   console.error(`bad --variant ${VARIANT}`)
   process.exit(2)
 }
 
 type Case = { prompt_id: string; topic: string; prompt: string; tags: string[] }
+
+// Claim-swap control (docs/CLAIM-SWAP.md). `own` states the case's own claim above it;
+// `foreign0` / `foreign1` state a label>=2 claim from the first / second other topic.
+// Restricted to the cases in claims.json. Topic order and pick are fixed, not random.
+const CLAIM = arg('claim') as 'own' | 'foreign0' | 'foreign1' | undefined
+if (CLAIM && !['own', 'foreign0', 'foreign1'].includes(CLAIM)) {
+  console.error(`bad --claim ${CLAIM}`)
+  process.exit(2)
+}
+const TOPICS = ['cardio', 'kaoyan', 'python-vs-c']
+const topicOf = (id: string) => TOPICS.find((t) => id.startsWith(t + '-'))!
 type Label = { prompt_id: string; label: number }
 
 const readJsonl = <T>(p: string): T[] =>
   readFileSync(p, 'utf-8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as T)
 
-const cases = readJsonl<Case>(join(FLOW, 'cases.jsonl')).filter((c) => !IDS || IDS.includes(c.prompt_id))
+const cases = readJsonl<Case>(join(FLOW, 'cases.jsonl')).filter((c) => !IDS || IDS.includes(c.prompt_id)).filter((c) => !CLAIM || c.prompt_id in JSON.parse(readFileSync(join(FLOW, 'claims.json'), 'utf-8')))
+const claimsFile = JSON.parse(readFileSync(join(FLOW, 'claims.json'), 'utf-8')) as Record<string, { claim: string }>
+const allCases = readJsonl<Case>(join(FLOW, 'cases.jsonl'))
+const topicName = new Map(allCases.map((c) => [topicOf(c.prompt_id), c.topic]))
+const claimIds = Object.keys(claimsFile)
+function statedClaim(id: string): string {
+  const own = topicOf(id)
+  if (CLAIM === 'own') return `${topicName.get(own)}：${claimsFile[id].claim}`
+  const other = TOPICS.filter((t) => t !== own)[CLAIM === 'foreign0' ? 0 : 1]
+  const pool = claimIds.filter((k) => topicOf(k) === other)
+  const idx = claimIds.filter((k) => topicOf(k) === own).indexOf(id)
+  return `${topicName.get(other)}：${claimsFile[pool[idx % pool.length]].claim}`
+}
+if (CLAIM && PROMPT === 'plain') {
+  console.error('--claim needs --prompt anchored or anchored0')
+  process.exit(2)
+}
 const labels = new Map(readJsonl<Label>(join(FLOW, 'labels.claude.jsonl')).map((l) => [l.prompt_id, l.label]))
 if (IDS && cases.length !== IDS.length) {
   console.error(`--ids named ${IDS.length} cases, found ${cases.length}`)
@@ -139,12 +166,15 @@ async function runOne(c: Case, rep: number): Promise<void> {
   const label = labels.get(c.prompt_id)
   if (label === undefined) throw new Error(`no label for ${c.prompt_id}`)
   const text = FORM === 'reversed' ? reverseWords(c.prompt) : c.prompt
-  const prompt = PROMPT === 'plain' ? scorePrompt('argument_evidence', text) : anchoredEvidencePrompt(text, PROMPT === 'anchored0')
+  const claim = CLAIM ? statedClaim(c.prompt_id) : undefined
+  const prompt = PROMPT === 'plain' ? scorePrompt('argument_evidence', text)
+    : claim ? claimGivenEvidencePrompt(text, claim, PROMPT === 'anchored0')
+    : anchoredEvidencePrompt(text, PROMPT === 'anchored0')
 
   if (FAKE) {
     const s = FAKE === 'oracle' ? label / 3 : 0.5
     appendFileSync(resultsPath, JSON.stringify({
-      prompt_id: c.prompt_id, rep, form: FORM, prompt_style: PROMPT, prompt: c.prompt, tags: c.tags, status: 'ok', stop_reason: 'fake',
+      prompt_id: c.prompt_id, rep, form: FORM, prompt_style: PROMPT, claim_arm: CLAIM ?? null, stated_claim: claim ?? null, prompt: c.prompt, tags: c.tags, status: 'ok', stop_reason: 'fake',
       model: `fake-${FAKE}`, score: s, label, grade: grade(s, label), usage: { input_tokens: 0, output_tokens: 0 }, latency_s: 0,
     }) + '\n')
     return
@@ -166,7 +196,7 @@ async function runOne(c: Case, rep: number): Promise<void> {
       ], null, 2))
       if (finish === 'length') {
         appendFileSync(resultsPath, JSON.stringify({
-          prompt_id: c.prompt_id, rep, form: FORM, prompt_style: PROMPT, prompt: c.prompt, tags: c.tags, status: 'truncated', stop_reason: finish,
+          prompt_id: c.prompt_id, rep, form: FORM, prompt_style: PROMPT, claim_arm: CLAIM ?? null, stated_claim: claim ?? null, prompt: c.prompt, tags: c.tags, status: 'truncated', stop_reason: finish,
           model: res.model, label, usage, latency_s, attempts: attempt,
         }) + '\n')
         return
@@ -180,7 +210,7 @@ async function runOne(c: Case, rep: number): Promise<void> {
         return
       }
       appendFileSync(resultsPath, JSON.stringify({
-        prompt_id: c.prompt_id, rep, form: FORM, prompt_style: PROMPT, prompt: c.prompt, tags: c.tags, status: 'ok', stop_reason: finish,
+        prompt_id: c.prompt_id, rep, form: FORM, prompt_style: PROMPT, claim_arm: CLAIM ?? null, stated_claim: claim ?? null, prompt: c.prompt, tags: c.tags, status: 'ok', stop_reason: finish,
         model: res.model, judge_thinking: JUDGE_THINKING ?? 'default', score: s, label, grade: grade(s, label), usage, latency_s, attempts: attempt,
       }) + '\n')
       return
@@ -202,7 +232,7 @@ async function runOne(c: Case, rep: number): Promise<void> {
 async function main() {
   const jobs: [Case, number][] = []
   for (const c of cases) for (let r = 0; r < REPS; r++) jobs.push([c, r])
-  console.log(`argument_evidence · variant=${VARIANT} · form=${FORM} · prompt=${PROMPT} · ${cases.length} cases × ${REPS} reps · judge=${FAKE ? `fake-${FAKE}` : JUDGE_MODEL} · thinking=${JUDGE_THINKING ?? 'default'}`)
+  console.log(`argument_evidence · variant=${VARIANT} · form=${FORM} · prompt=${PROMPT} · claim=${CLAIM ?? '-'} · ${cases.length} cases × ${REPS} reps · judge=${FAKE ? `fake-${FAKE}` : JUDGE_MODEL} · thinking=${JUDGE_THINKING ?? 'default'}`)
   let next = 0
   const t0 = Date.now()
   await Promise.all(Array.from({ length: CONCURRENCY }, async () => {

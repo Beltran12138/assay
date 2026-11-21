@@ -1,0 +1,42 @@
+{
+ "cardio-00": {
+  "claim": "有氧+无氧配合最好",
+  "source": "label-reason"
+ },
+ "cardio-01": {
+  "claim": "运动+饮食可长期维持",
+  "source": "label-reason"
+ },
+ "cardio-02": {
+  "claim": "减脂应力量训练优先、有氧靠后",
+  "source": "claude-read-2026-11-21"
+ },
+ "cardio-04": {
+  "claim": "有氧不必要",
+  "source": "label-reason"
+ },
+ "cardio-15": {
+  "claim": "只靠控制饮食也能瘦，但配合力量训练更好",
+  "source": "claude-read-2026-11-21"
+ },
+ "kaoyan-03": {
+  "claim": "按成本收益判断",
+  "source": "label-reason"
+ },
+ "kaoyan-10": {
+  "claim": "放弃读研（学历贬值）",
+  "source": "label-reason"
+ },
+ "kaoyan-12": {
+  "claim": "专业无关也不白读",
+  "source": "label-reason"
+ },
+ "python-vs-c-00": {
+  "claim": "按目标选",
+  "source": "label-reason"
+ },
+ "python-vs-c-11": {
+  "claim": "有时间就从 C 开始",
+  "source": "label-reason"
+ }
+}

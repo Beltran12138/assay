@@ -35,3 +35,16 @@ describe('anchoredEvidencePrompt', () => {
     expect(scorePrompt('argument_evidence', 'X')).toContain('按 0 到 1 打分')
   })
 })
+
+describe('claimGivenEvidencePrompt', () => {
+  const { claimGivenEvidencePrompt } = require('../argument-prompt')
+  test('is the adopted anchored0 prompt with a stated claim on top', () => {
+    const p: string = claimGivenEvidencePrompt('正文', '议题：主张')
+    expect(p).toContain('【主张】议题：主张\n')
+    expect(p).toContain('无法读通、词序混乱')
+    expect(p.endsWith(anchoredEvidencePrompt('正文', true).split('\n').slice(1).join('\n'))).toBe(true)
+  })
+  test('does not tell the judge that off-claim evidence is worthless', () => {
+    expect(claimGivenEvidencePrompt('正文', 'X')).not.toMatch(/别的主张|其他主张|不算/)
+  })
+})

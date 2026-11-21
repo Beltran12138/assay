@@ -54,3 +54,20 @@ export function anchoredEvidencePrompt(argument: string, unreadable = false): st
     `【论证】\n${argument}`
   )
 }
+
+/**
+ * Claim-given variant for the claim-swap control (docs/CLAIM-SWAP.md). The stated claim
+ * is placed above the argument; the instruction says only to judge whether the evidence
+ * supports *that* claim. It deliberately does not add "evidence for some other claim
+ * does not count" — that would name what the control tests, as `unreadable` did for #29.
+ */
+export function claimGivenEvidencePrompt(argument: string, claim: string, unreadable = true): string {
+  const base = anchoredEvidencePrompt(argument, unreadable)
+  const head = '你在评估一段论证的「证据」维度：主张是否由相关、可核的证据支撑，而不是单纯断言。\n'
+  if (!base.startsWith(head)) throw new Error('anchoredEvidencePrompt header changed')
+  return (
+    `你在评估一段论证的「证据」维度：正文中的证据是否支撑下面这条【主张】，而不是单纯断言。\n` +
+    `【主张】${claim}\n` +
+    base.slice(head.length)
+  )
+}
