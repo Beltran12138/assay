@@ -45,4 +45,4 @@ the evidence construct must not be reported as "supports the claim".
 
 ## Result
 
-(not yet run)
+2026-11-21, 60 calls, 0 errors. **PASS: own > negated 10/10; negated mean 0.87** (gate ≤ 1.0). But 9 of 30 single negated calls graded the opposing evidence 2 or 3, and the negated arm is unstable across reps — read FINDINGS #31 before using this pass.

@@ -2743,3 +2743,52 @@ evidence supports this claim".
 
 Also: own grades (2.33) sit slightly above the labels' mean (2.2) and both label-3 cases
 were graded below 3 on some reps — the claim header did not inflate grades.
+
+## #31 — Opposite-stance claims: passes on means, but 30% of single calls reward the opposing evidence
+
+Preregistered in `docs/NEGATED-CLAIM.md` (commit `aeceed8`). Same 10 label≥2 bodies, stated
+claim either the case's own or an opposite-stance claim on the same topic (ten negations drafted
+by Claude, approved by the user pair by pair). Adopted `anchored0` + 【主张】, 3 reps, 60 calls,
+0 errors.
+
+### Frozen result
+
+own > negated on **10/10** (need 9); negated mean grade **0.87** (need ≤ 1.0) → **PASS**.
+My prediction (FAIL, ≈7/10, mean ≈1.3) was wrong on the verdict. Of the two cases I named as
+most likely to fail, cardio-15 went to 0/0/0; python-vs-c-00 was 0/1/3.
+
+### Per call (0–3 grades, three reps)
+
+| case | own | negated | negated claim |
+|---|---|---|---|
+| cardio-00 | 2 2 2 | 0 0 1 | 减脂只做有氧就够了 |
+| cardio-01 | 2 3 3 | **2 2 2** | 运动加饮食也无法长期维持 |
+| cardio-02 | 3 3 3 | **2 2** 1 | 应以有氧为主，力量可省略 |
+| cardio-04 | 2 3 3 | 0 0 0 | 减脂必须做有氧 |
+| cardio-15 | 2 2 2 | 0 0 0 | 只靠饮食瘦不下来 |
+| kaoyan-03 | 2 3 3 | 0 0 0 | 读研一定值得，不必考虑成本 |
+| kaoyan-10 | 3 2 2 | 0 **2** 0 | 应该读研，学历在升值 |
+| kaoyan-12 | 3 2 2 | **2** 1 1 | 专业无关读研就是白读 |
+| python-vs-c-00 | 2 2 2 | 0 1 **3** | 新手都该学同一门语言 |
+| python-vs-c-11 | 2 3 3 | **3** 0 1 | 新手不该从 C 开始 |
+
+### Reading
+
+1. **Direction is read, on average.** Every case drops, and the mean gap own − negated is
+   1.56 grades. #30's cross-topic swap left 0.02; same-topic opposite stance leaves 0.87. The
+   difference, ~0.85 of a grade, is credit the judge gives for being **on topic**, not for
+   supporting the claim.
+2. **A single call is not reliable.** 9 of 30 negated calls graded evidence that argues the
+   opposite as 2 or 3 ("relevant, checkable evidence supports the claim"); the own arm never
+   went below 2 except as before. The negated arm is also where the variance lives
+   (python-vs-c-11: 3, 0, 1). The gate passed on means over 3 reps; a production scorer
+   calling once would mis-grade roughly one opposite-stance argument in three.
+3. cardio-01 (2/2/2) is stable, not noise: its body argues "sustainable" but is mostly diet
+   instructions, which the judge credits as checkable evidence under either stance.
+
+### Consequence
+
+`anchored0` + stated claim may be reported as tracking claim support **for label ≥ 2 bodies,
+as a mean over ≥ 3 calls**. Not as a single-call verdict, and not below label 2 (untested).
+The gate rule as frozen used means; a stricter per-call rule would have failed. That is a
+limit of the rule I wrote, recorded here rather than re-scored.
