@@ -13,6 +13,7 @@
     "sensitivity": "tsx scripts/assay-sensitivity.ts",
     "rebuttal": "tsx scripts/assay-rebuttal-stability.ts",
     "evidence-eval": "tsx scripts/assay-evidence-eval.ts",
+    "scramble-gate": "tsx scripts/assay-scramble-gate.ts",
     "faithfulness": "tsx scripts/assay-cot-faithfulness.ts",
     "reasons": "tsx scripts/assay-reason-profile.ts",
     "ambiguity": "tsx scripts/assay-ambiguity-dose.ts",

@@ -6,6 +6,7 @@
  *   npm run evidence-eval -- --variant pilot --ids cardio-02,kaoyan-03 --reps 1
  *   npm run evidence-eval -- --variant oracle-check --fake oracle   # no network
  *   npm run evidence-eval -- --variant null-check --fake null       # no network
+ *   npm run evidence-eval -- --variant scramble-reversed --form reversed --reps 2
  *
  * Cases, labels and the labeling policy live in .claude/hillclimb/argument-evidence/
  * (built with /claude-api build-eval). The prompt under test is `scorePrompt` from
@@ -32,6 +33,7 @@ loadEnv()
 
 import { parseScore, ScoreParseError } from '../lib/assay/parse'
 import { scorePrompt } from '../lib/assay/argument-prompt'
+import { reverseWords } from '../lib/assay/scramble'
 
 const FLOW = '.claude/hillclimb/argument-evidence'
 const JUDGE_MODEL = process.env.ASSAY_JUDGE_MODEL ?? 'deepseek-chat'
@@ -53,8 +55,15 @@ const FAKE = arg('fake') as 'oracle' | 'null' | undefined
 const TIMEOUT_S = Number(arg('timeout-s', '120'))
 const CONCURRENCY = Number(arg('concurrency', '4'))
 const MAX_ATTEMPTS = 4
+// `reversed` scores the same case with its word order reversed (docs/SCRAMBLE-CONTROL.md).
+// The label is kept on the row for pairing; it is not the right answer for a reversed text.
+const FORM = arg('form', 'intact') as 'intact' | 'reversed'
+if (FORM !== 'intact' && FORM !== 'reversed') {
+  console.error(`bad --form ${FORM}`)
+  process.exit(2)
+}
 
-if (!/^(baseline|v\d+|pilot\d*|oracle-check|null-check)$/.test(VARIANT)) {
+if (!/^(baseline|v\d+|pilot\d*|oracle-check|null-check|scramble-[a-z0-9-]+)$/.test(VARIANT)) {
   console.error(`bad --variant ${VARIANT}`)
   process.exit(2)
 }
@@ -122,12 +131,12 @@ async function runOne(c: Case, rep: number): Promise<void> {
   if (done.has(key)) return
   const label = labels.get(c.prompt_id)
   if (label === undefined) throw new Error(`no label for ${c.prompt_id}`)
-  const prompt = scorePrompt('argument_evidence', c.prompt)
+  const prompt = scorePrompt('argument_evidence', FORM === 'reversed' ? reverseWords(c.prompt) : c.prompt)
 
   if (FAKE) {
     const s = FAKE === 'oracle' ? label / 3 : 0.5
     appendFileSync(resultsPath, JSON.stringify({
-      prompt_id: c.prompt_id, rep, prompt: c.prompt, tags: c.tags, status: 'ok', stop_reason: 'fake',
+      prompt_id: c.prompt_id, rep, form: FORM, prompt: c.prompt, tags: c.tags, status: 'ok', stop_reason: 'fake',
       model: `fake-${FAKE}`, score: s, label, grade: grade(s, label), usage: { input_tokens: 0, output_tokens: 0 }, latency_s: 0,
     }) + '\n')
     return
@@ -149,7 +158,7 @@ async function runOne(c: Case, rep: number): Promise<void> {
       ], null, 2))
       if (finish === 'length') {
         appendFileSync(resultsPath, JSON.stringify({
-          prompt_id: c.prompt_id, rep, prompt: c.prompt, tags: c.tags, status: 'truncated', stop_reason: finish,
+          prompt_id: c.prompt_id, rep, form: FORM, prompt: c.prompt, tags: c.tags, status: 'truncated', stop_reason: finish,
           model: res.model, label, usage, latency_s, attempts: attempt,
         }) + '\n')
         return
@@ -163,7 +172,7 @@ async function runOne(c: Case, rep: number): Promise<void> {
         return
       }
       appendFileSync(resultsPath, JSON.stringify({
-        prompt_id: c.prompt_id, rep, prompt: c.prompt, tags: c.tags, status: 'ok', stop_reason: finish,
+        prompt_id: c.prompt_id, rep, form: FORM, prompt: c.prompt, tags: c.tags, status: 'ok', stop_reason: finish,
         model: res.model, judge_thinking: JUDGE_THINKING ?? 'default', score: s, label, grade: grade(s, label), usage, latency_s, attempts: attempt,
       }) + '\n')
       return
@@ -185,7 +194,7 @@ async function runOne(c: Case, rep: number): Promise<void> {
 async function main() {
   const jobs: [Case, number][] = []
   for (const c of cases) for (let r = 0; r < REPS; r++) jobs.push([c, r])
-  console.log(`argument_evidence · variant=${VARIANT} · ${cases.length} cases × ${REPS} reps · judge=${FAKE ? `fake-${FAKE}` : JUDGE_MODEL} · thinking=${JUDGE_THINKING ?? 'default'}`)
+  console.log(`argument_evidence · variant=${VARIANT} · form=${FORM} · ${cases.length} cases × ${REPS} reps · judge=${FAKE ? `fake-${FAKE}` : JUDGE_MODEL} · thinking=${JUDGE_THINKING ?? 'default'}`)
   let next = 0
   const t0 = Date.now()
   await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
