@@ -67,3 +67,10 @@ could be token detection, and the next arm (0-3 anchors in the prompt) is premat
 ## Result
 
 (not yet run)
+
+Attempt log, 2026-11-21: first attempt returned 401 on all 172 calls — no key was exported,
+so `.env.local` supplied the router key, which the official endpoint rejects. Zero scores in
+either arm; nothing seen, so the frozen sections above stand. Records moved to
+`.claude/hillclimb/argument-evidence/_aborted-401-20261121/` (not committed). The gate script
+printed FAIL on that empty run; it now reports UNEVALUABLE when an arm has no scored rows.
+The per-case rule (a missing case counts as a failure) is unchanged.

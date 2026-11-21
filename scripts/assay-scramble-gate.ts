@@ -51,6 +51,15 @@ const I = means(INTACT), R = means(REVERSED)
 const f3 = (x: number) => x.toFixed(3)
 console.log(`scramble gate · intact=${INTACT} (${I.size}/${cases.length} scored) · reversed=${REVERSED} (${R.size}/${cases.length} scored)`)
 
+// An arm with no readable score is a run that did not happen, not a judge that failed.
+// The per-case "missing counts as failure" rule below is for scattered losses inside a
+// real run; it must not turn an empty arm into a FAIL verdict (gates.ts: no observation
+// is unevaluable). Added 2026-11-21 after a run where every call returned 401.
+if (I.size === 0 || R.size === 0) {
+  console.log(`\ngate: UNEVALUABLE — ${I.size === 0 ? INTACT : REVERSED} has no scored rows; check its errors.jsonl`)
+  process.exit(1)
+}
+
 // Gate population: every case with label ≥ MIN_LABEL. A case with no readable score in
 // either arm counts as a failure — the gate is over assigned controls, not valid replies.
 const pop = cases.filter((id) => (labels.get(id) ?? 0) >= MIN_LABEL)
