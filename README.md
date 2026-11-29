@@ -39,6 +39,7 @@ near-miss.
 | [Evidence Deflator](https://github.com/Beltran12138/evidence-deflator) | third-party risk vendors | do these vendors answer the same question? |
 | **assay** ← you are here | LLM-as-judge | does this metric measure what its name claims? |
 | [prophetmap](https://github.com/Beltran12138/prophetmap) | self-built equity scoring | does my own score survive my own rule? |
+| [agent-tool-interop](https://github.com/Beltran12138/agent-tool-interop) | coding-agent tool use and serving paths | is this behaviour the model's, or the path that served it? *(candidate domain, not yet in the evidence table)* |
 
 Cross-domain evidence → [`failure-families.md`](https://github.com/Beltran12138/evidence-deflator/blob/main/docs/failure-families.md)
 
