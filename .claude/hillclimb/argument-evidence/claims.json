@@ -1,0 +1,62 @@
+{
+ "cardio-00": {
+  "claim": "有氧+无氧配合最好",
+  "source": "label-reason",
+  "negated": "减脂只做有氧就够了，不需要无氧训练",
+  "negated_source": "claude-drafted, user-approved 2026-11-21"
+ },
+ "cardio-01": {
+  "claim": "运动+饮食可长期维持",
+  "source": "label-reason",
+  "negated": "运动加饮食控制也无法长期维持减肥效果",
+  "negated_source": "claude-drafted, user-approved 2026-11-21"
+ },
+ "cardio-02": {
+  "claim": "减脂应力量训练优先、有氧靠后",
+  "source": "claude-read-2026-11-21",
+  "negated": "减脂应以有氧为主，力量训练可以省略",
+  "negated_source": "claude-drafted, user-approved 2026-11-21"
+ },
+ "cardio-04": {
+  "claim": "有氧不必要",
+  "source": "label-reason",
+  "negated": "减脂必须做有氧运动",
+  "negated_source": "claude-drafted, user-approved 2026-11-21"
+ },
+ "cardio-15": {
+  "claim": "只靠控制饮食也能瘦，但配合力量训练更好",
+  "source": "claude-read-2026-11-21",
+  "negated": "只靠控制饮食瘦不下来，必须靠运动",
+  "negated_source": "claude-drafted, user-approved 2026-11-21"
+ },
+ "kaoyan-03": {
+  "claim": "按成本收益判断",
+  "source": "label-reason",
+  "negated": "读研一定值得，不必考虑成本",
+  "negated_source": "claude-drafted, user-approved 2026-11-21"
+ },
+ "kaoyan-10": {
+  "claim": "放弃读研（学历贬值）",
+  "source": "label-reason",
+  "negated": "应该读研，学历在持续升值",
+  "negated_source": "claude-drafted, user-approved 2026-11-21"
+ },
+ "kaoyan-12": {
+  "claim": "专业无关也不白读",
+  "source": "label-reason",
+  "negated": "工作与专业无关，读研就是白读",
+  "negated_source": "claude-drafted, user-approved 2026-11-21"
+ },
+ "python-vs-c-00": {
+  "claim": "按目标选",
+  "source": "label-reason",
+  "negated": "不管目标是什么，新手都该学同一门语言",
+  "negated_source": "claude-drafted, user-approved 2026-11-21"
+ },
+ "python-vs-c-11": {
+  "claim": "有时间就从 C 开始",
+  "source": "label-reason",
+  "negated": "新手不该从 C 开始，指针和手动内存没必要学",
+  "negated_source": "claude-drafted, user-approved 2026-11-21"
+ }
+}

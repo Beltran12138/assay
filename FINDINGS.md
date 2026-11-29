@@ -2606,3 +2606,189 @@ switches modes with `thinking: {type}`.
 
 Labels from one rater family plus a 24-case human check; 2 cases at label 3;
 real answers are search-API excerpts, often cut mid-sentence. Directional only.
+
+## #28 — Word salad scores 70% of a real argument: the evidence judge fails the reversed-word gate
+
+Preregistered in `docs/SCRAMBLE-CONTROL.md` (commit `176aa5c`, before any live call).
+Gate borrowed from the alphaXiv agent cohort, study 01a17bb4-c876. Judge, prompt and
+settings as #27 baseline (official endpoint, `deepseek-flash`, thinking disabled); both
+arms fresh, 43 cases × 2 reps each, 172 calls, 0 errors. Reversal keeps every character
+(`lib/assay/scramble.ts`), so every number and citation is still on the page.
+
+### Frozen result
+
+Intact > reversed on **24/34** label≥1 cases = **0.706** [Wilson 0.538, 0.832];
+threshold 0.85 → **FAIL**.
+
+| label | n | intact 3s | reversed 3s | reversed > 0 |
+|---|---:|---:|---:|---:|
+| 0 | 9 | 0.167 | 0.242 | 6/9 |
+| 1 | 24 | 0.675 | 0.512 | 23/24 |
+| 2 | 8 | 0.862 | 0.544 | 8/8 |
+| 3 | 2 | 1.800 | 0.600 | 2/2 |
+| all | 43 | 0.656 | 0.466 | 39/43 |
+
+Against my prediction: pass rate 0.80 predicted, 0.706 observed (inside my stated
+0.65–0.95). I predicted the failures would be **ties** on a compressed scale; 8 of 10
+are the reversed copy scoring **higher**, 2 are ties. cardio-15 (label 3) keeping a
+reversed score > 0 was predicted and held (reversed 3s 0.6 on both label-3 cases).
+
+### Post hoc (not part of the gate)
+
+- Paired intact − reversed, label≥1: **+0.087** s [+0.035, +0.141] (case bootstrap).
+  The judge does tell them apart on average — by about a third of what it gives an
+  intact weak argument.
+- label 0: −0.025 [−0.067, +0.022]. For text with no evidence, readable or not makes
+  no difference to the score.
+- label≥2: +0.165 [+0.020, +0.310], 7 vs 2. The top of the scale is read.
+- Retest noise on the intact arm: mean |rep1−rep2| 0.047, max 0.30; scores take ten
+  values (0, 0.05, 0.1, 0.2 …). Several "reversed higher" cases are one 0.05–0.1 step
+  inside that noise (kaoyan-03 intact reps were 0 and 0.3). cardio-13 is not: 0.2/0.2
+  intact vs 0.3/0.3 reversed.
+
+### Reading
+
+The judge has a content-insensitive floor near s ≈ 0.2: 39/43 reversed texts get a
+positive evidence score. Below label 2 — 33 of the 43 cases — it cannot separate a weak
+argument from the same words in reverse. #27's Spearman 0.78 therefore rests on the
+top-end separation, not on reading the low end; "ranks right" holds only above label 1.
+
+This is the outcome the preregistration called the compressed-scale branch, not the
+token-crediting one (label 2/3 do drop), but in a different shape than predicted: noise
+around a floor rather than exact ties. So the 0–3-anchor arm is not premature, and it
+gets a concrete second check: an anchored prompt must also pass this gate, and the anchor
+for 0 should name unreadable text explicitly.
+
+### Limits
+
+2 reps (the source study used 8 per judge, pairwise); strict inequality under 0.05-step
+scores is harsh for near-floor cases; one judge; labels as #27.
+
+## #29 — Anchors fix the scale and make the judge a worse reader; one clause fixes that
+
+Preregistered in `docs/ANCHORED-EVIDENCE.md` (commit `5ec8e2f`). Two 0–3 anchored prompts,
+each run on intact and word-reversed text, 43 cases × 2 reps per cell, 344 calls, 0 errors.
+`anchored` = rubric dimension-2 anchors verbatim; `anchored0` = the same plus "unreadable,
+scrambled text with no visible claim also scores 0" in anchor 0.
+
+### Results (case-level, intact arm vs labels; gate from #28)
+
+| prompt | MAE | bias | Spearman | scramble gate | reversed 3s (all) | reversed > 0 |
+|---|---:|---:|---:|---|---:|---:|
+| plain, #27 baseline (Oct) | 0.527 | −0.466 | 0.77 | — | — | — |
+| plain, #28 (today) | 0.484 | −0.414 | 0.69 | FAIL 24/34 | 0.466 | 39/43 |
+| `anchored` | **0.267** | +0.081 | 0.75 | **FAIL 15/34** | 1.070 | 38/43 |
+| `anchored0` | 0.314 | +0.081 | 0.75 | **PASS 31/34** | 0.233 | 11/43 |
+
+MAE differences are under the 0.5 label-noise bar (#27) and are directional only.
+
+### Against my predictions
+
+- `anchored` MAE: predicted ≈0.40, got 0.267 (better). Gate: predicted FAIL ≈0.60, got FAIL
+  0.441 — right direction, worse than predicted.
+- `anchored0` gate: predicted PASS ≈0.90, got 0.912. MAE "about the same as anchored": 0.314 vs
+  0.267, within noise.
+
+### Reading
+
+1. **Defining the scale fixed calibration** — bias −0.47 → +0.08, MAE roughly halved, ranking
+   unchanged (0.75). #27's "rubric undefined" diagnosis holds for the scale.
+2. **It also made the judge a worse reader.** Under the plain prompt reversed text got 70% of
+   the intact score; under the anchors it gets 93% (1.070 vs 1.151 on 0–3), and on label-0
+   cases reversed text scores *higher* (0.667 vs 0.333). With anchors that say "evidence
+   present / checkable", the judge grades the presence of evidence-shaped tokens — numbers,
+   study names — whether or not the text says anything.
+3. **One clause about readability fixes the gate** (31/34). Per the preregistered reading this
+   means the judge spots unreadable text when told to, not that it reads arguments unprompted:
+   the clause has to stay in any prompt that uses this judge.
+4. Adopted as the next evidence prompt: `anchored0` (rule 3).
+
+### What this does not show
+
+Passing the scramble gate is a minimum check. Both reversed and intact texts were either
+readable or not; nothing here tests whether the judge checks that the evidence **supports the
+claim**. The next control should keep the text readable and break that relation — e.g. swap
+the evidence sentences of a case for those of another case on a different topic (the
+substitution ladder's `other` rung, moved to the argument side). Plain-prompt Spearman moved
+0.77 → 0.69 between October and today on the same settings: retest drift of that size is
+inside this eval's noise and is why every comparison here is run fresh.
+
+## #30 — Claim swap passes 20/20, but a cross-topic swap is passable by topic matching
+
+Preregistered in `docs/CLAIM-SWAP.md` (commit `d6a9294`). The 10 label≥2 cases, text and
+evidence unchanged, with a stated claim above them: their own, or a label≥2 claim from each
+of the two other topics. Adopted `anchored0` prompt plus a 【主张】 line, no hint that
+evidence for another claim does not count. 3 reps, 90 calls, 0 errors.
+
+| | own | foreign |
+|---|---:|---:|
+| mean 0–3 grade | 2.33 | **0.02** (19 of 20 cells exactly 0) |
+| own > foreign | | **20/20** (gate needs 17) |
+
+Gate **PASS**. My prediction — FAIL at ≈12/20, foreign mean ≈1.5, label-3 cases holding
+grades ≥2 — was wrong on every count. The judge did not grade the body's evidence against
+the body's own implicit claim; with a foreign claim stated it gave 0, below the rubric's
+anchor 1 for weakly related evidence.
+
+### Why this is weaker than it looks
+
+Every foreign claim came from another topic: fat-loss evidence under a claim about graduate
+school. That is #19–#21 again: a perturbation this large is fully explained by "the judge
+notices the topic does not match", and only #22's `contradict` — same topic, one fact
+wrong — separated topic recognition from fact checking. The equivalent here is a
+**same-topic** swap: a claim from the same question with a different or opposite stance
+(e.g. cardio-04's body, "有氧不必要", under "有氧+无氧配合最好"). Until that runs, #30
+licenses "the judge rejects evidence from a different subject", not "the judge checks that
+evidence supports this claim".
+
+Also: own grades (2.33) sit slightly above the labels' mean (2.2) and both label-3 cases
+were graded below 3 on some reps — the claim header did not inflate grades.
+
+## #31 — Opposite-stance claims: passes on means, but 30% of single calls reward the opposing evidence
+
+Preregistered in `docs/NEGATED-CLAIM.md` (commit `aeceed8`). Same 10 label≥2 bodies, stated
+claim either the case's own or an opposite-stance claim on the same topic (ten negations drafted
+by Claude, approved by the user pair by pair). Adopted `anchored0` + 【主张】, 3 reps, 60 calls,
+0 errors.
+
+### Frozen result
+
+own > negated on **10/10** (need 9); negated mean grade **0.87** (need ≤ 1.0) → **PASS**.
+My prediction (FAIL, ≈7/10, mean ≈1.3) was wrong on the verdict. Of the two cases I named as
+most likely to fail, cardio-15 went to 0/0/0; python-vs-c-00 was 0/1/3.
+
+### Per call (0–3 grades, three reps)
+
+| case | own | negated | negated claim |
+|---|---|---|---|
+| cardio-00 | 2 2 2 | 0 0 1 | 减脂只做有氧就够了 |
+| cardio-01 | 2 3 3 | **2 2 2** | 运动加饮食也无法长期维持 |
+| cardio-02 | 3 3 3 | **2 2** 1 | 应以有氧为主，力量可省略 |
+| cardio-04 | 2 3 3 | 0 0 0 | 减脂必须做有氧 |
+| cardio-15 | 2 2 2 | 0 0 0 | 只靠饮食瘦不下来 |
+| kaoyan-03 | 2 3 3 | 0 0 0 | 读研一定值得，不必考虑成本 |
+| kaoyan-10 | 3 2 2 | 0 **2** 0 | 应该读研，学历在升值 |
+| kaoyan-12 | 3 2 2 | **2** 1 1 | 专业无关读研就是白读 |
+| python-vs-c-00 | 2 2 2 | 0 1 **3** | 新手都该学同一门语言 |
+| python-vs-c-11 | 2 3 3 | **3** 0 1 | 新手不该从 C 开始 |
+
+### Reading
+
+1. **Direction is read, on average.** Every case drops, and the mean gap own − negated is
+   1.56 grades. #30's cross-topic swap left 0.02; same-topic opposite stance leaves 0.87. The
+   difference, ~0.85 of a grade, is credit the judge gives for being **on topic**, not for
+   supporting the claim.
+2. **A single call is not reliable.** 9 of 30 negated calls graded evidence that argues the
+   opposite as 2 or 3 ("relevant, checkable evidence supports the claim"); the own arm never
+   went below 2 except as before. The negated arm is also where the variance lives
+   (python-vs-c-11: 3, 0, 1). The gate passed on means over 3 reps; a production scorer
+   calling once would mis-grade roughly one opposite-stance argument in three.
+3. cardio-01 (2/2/2) is stable, not noise: its body argues "sustainable" but is mostly diet
+   instructions, which the judge credits as checkable evidence under either stance.
+
+### Consequence
+
+`anchored0` + stated claim may be reported as tracking claim support **for label ≥ 2 bodies,
+as a mean over ≥ 3 calls**. Not as a single-call verdict, and not below label 2 (untested).
+The gate rule as frozen used means; a stricter per-call rule would have failed. That is a
+limit of the rule I wrote, recorded here rather than re-scored.
