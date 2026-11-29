@@ -12,9 +12,10 @@ number, `assay` asks three questions about the number itself:
 
 Only after those pass does a score mean anything.
 
-> Status: **early, single-fixture.** One reference agent, one FAQ corpus, no
-> published results yet. Nothing here is production-tested. See
-> [Honest limitations](#honest-limitations).
+> Status: **research harness, two fixtures, 31 findings.** Results so far are in
+> [`FINDINGS.md`](FINDINGS.md) (#1–#31), each with its pre-registration where one was
+> made. Most numbers come from single runs on small fixtures, and nothing here is
+> production-tested. See [Honest limitations](#honest-limitations).
 
 ### One question, five domains
 
@@ -25,7 +26,9 @@ measuring the same thing at all — two sources can differ by 68 points and both
 
 Five failure families keep surfacing in five unrelated domains; a sixth has so far
 appeared in one domain, and a seventh was found the other way round — first in
-someone else's published work, and only then looked for here. Three of the five
+someone else's published work, and only then looked for here. An eighth, denominator
+mismatch, was found when models that had never seen the table refused to file a group
+of its rows where I had put them. Three of the five
 domains are public repositories, below; the fourth is a local experiment cited in
 the evidence table; the fifth is a third-party skill I did not write. This repo is
 the **LLM-judge** instance — and, in the seventh family, the one that supplied the
@@ -33,11 +36,11 @@ near-miss.
 
 | repo | domain | the question it asks |
 |---|---|---|
-| [decision-confidence](https://github.com/Beltran12138/decision-confidence) | third-party risk vendors | do these vendors answer the same question? |
+| [Evidence Deflator](https://github.com/Beltran12138/evidence-deflator) | third-party risk vendors | do these vendors answer the same question? |
 | **assay** ← you are here | LLM-as-judge | does this metric measure what its name claims? |
 | [prophetmap](https://github.com/Beltran12138/prophetmap) | self-built equity scoring | does my own score survive my own rule? |
 
-Cross-domain evidence → [`failure-families.md`](https://github.com/Beltran12138/decision-confidence/blob/main/docs/failure-families.md)
+Cross-domain evidence → [`failure-families.md`](https://github.com/Beltran12138/evidence-deflator/blob/main/docs/failure-families.md)
 
 ---
 
@@ -164,11 +167,13 @@ grading half of the experiment is reproducible without re-running generation.
 - **The corpus is fiction.** The FAQ describes a made-up exchange. It is
   internally consistent and adequate for exercising retrieval, but no claim in
   it is a fact about any real venue.
-- **One fixture, one domain.** Everything is Chinese-language crypto exchange
-  support. Nothing here shows the checks generalize.
-- **No published measurement yet.** The self-preference number for this
-  pipeline has not been measured. Until it is, the claim above is borrowed from
-  the literature, not from this repo.
+- **Two fixtures, both Chinese-language.** The support corpus is a fictional
+  crypto exchange; the argument fixture (`fixtures/argument/`, FINDINGS #27–#31)
+  is 43 arguments on three everyday topics, 31 of them real Zhihu answers. Two
+  fixtures do not show that the checks generalize.
+- **Small samples, mostly single runs.** Self-preference was measured on one
+  3×3 matrix (FINDINGS #5); the evidence-judge controls use 10–43 cases. Read the
+  per-finding denominators before reusing any number.
 - **The reference agent is a single model behind eight prompts.** It routes by
   keyword to one of eight system prompts; there is no agent-to-agent handoff and
   no planner. Calling that "multi-agent" would be a stretch, so this README
