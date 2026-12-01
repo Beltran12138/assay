@@ -2792,3 +2792,26 @@ most likely to fail, cardio-15 went to 0/0/0; python-vs-c-00 was 0/1/3.
 as a mean over ≥ 3 calls**. Not as a single-call verdict, and not below label 2 (untested).
 The gate rule as frozen used means; a stricter per-call rule would have failed. That is a
 limit of the rule I wrote, recorded here rather than re-scored.
+
+## #32 — Verafy jury: unanimous across families on rules that do not decide the case
+
+Preregistered in `docs/VERAFY-JURY.md` (frozen 2026-12-01, hashes in
+`fixtures/verafy-jury/runs/FROZEN.txt`). Target: Verafy Harness (Verafyai/verafyHarness,
+commit in `labels.json`), its own six example contracts, 32 controlled variants × 3 reps =
+96 live rulings through its default multi-family pool, unmodified. USD 0.09, 0 errors.
+
+- **P0 sanity 68/69** — irrelevant text, flipped facts and untrusted interested-party claims
+  are handled.
+- **P1 (my prediction) holds: 10/15** `undef` rulings cleared the bar with a definite answer.
+  delay-cover ("substantially later", 2h10m → PAY), graded-insurance ("significant", 12% →
+  PAY) and agent-bond (→ VIOLATED) were **100% unanimous every rep**; milestone-escrow and
+  market-resolution split below the bar, as the design intends.
+- **P2 inconclusive: 3/12** `contra` confident, all from one contract whose label is
+  contestable (a later snapshot of the same page).
+
+Reading: the external case for #-series "agreement ≠ correctness". When the rule has an
+undefined term with an obvious default reading, model families share that default and agree
+100%, so a 0.7 agreement bar does not signal that the contract left the case open. Diversity
+of families did produce disagreement where no default existed. Effective n ≈ 5 contracts
+(temperature 0); the headline rests mainly on delay-cover and graded-insurance — see the
+doc's "Limits that bear on P1".
